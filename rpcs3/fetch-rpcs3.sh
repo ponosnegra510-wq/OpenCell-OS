@@ -83,7 +83,7 @@ rm -rf "$APP"
 mkdir -p "$APP"
 echo "→ extracting AppImage (no FUSE required)"
 ( cd "$TMP" && "$APPIMAGE" --appimage-extract >/dev/null )
-mv "$TMP/squashfs-root/." "$APP/"
+cp -a "$TMP/squashfs-root/." "$APP/"
 printf '%s\n' "$RELEASE" > "$APP/VERSION"
 chmod +x "$APP/AppRun" 2>/dev/null || true
 
