@@ -32,15 +32,25 @@ if [ "$BROWSER" = "epiphany" ]; then
   exec epiphany --application-mode http://127.0.0.1:8642/
 fi
 
+# App mode + kiosk: no tab strip, no toolbar, no "translate this page?" bubble.
 exec "$BROWSER" \
   --kiosk \
+  --app=http://127.0.0.1:8642/ \
+  --user-data-dir=/home/opencell/.config/opencell-kiosk \
+  --no-first-run \
+  --no-default-browser-check \
+  --disable-translate \
+  --disable-notifications \
+  --disable-sync \
+  --disable-component-update \
+  --disable-background-networking \
+  --disable-breakpad \
+  --disable-features=Translate,TranslateUI,TranslateNewUX,MediaRouter,OptimizationHints \
   --noerrdialogs \
   --disable-infobars \
   --disable-session-crashed-bubble \
-  --disable-features=TranslateUI \
   --autoplay-policy=no-user-gesture-required \
   --check-for-update-interval=31536000 \
   --password-store=basic \
   --window-position=0,0 \
-  --start-fullscreen \
-  http://127.0.0.1:8642/
+  --start-fullscreen
