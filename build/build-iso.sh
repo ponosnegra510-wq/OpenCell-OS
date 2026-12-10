@@ -67,6 +67,7 @@ cp -a "$ROOT/host" "$STAGE/host"
 cp -a "$ROOT/scripts" "$STAGE/scripts"
 cp -a "$ROOT/themes" "$STAGE/themes"
 cp -a "$ROOT/rpcs3" "$STAGE/rpcs3"
+rm -f "$STAGE/rpcs3/rpcs3.env"
 cp "$ROOT/LICENSE" "$STAGE/LICENSE"
 printf '%s\n' "$VERSION" > "$STAGE/VERSION"
 
