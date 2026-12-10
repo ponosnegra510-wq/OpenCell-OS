@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=OpenCell
+Description=OpenCell-OS boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/opencell
+ScriptFile=/usr/share/plymouth/themes/opencell/opencell.script

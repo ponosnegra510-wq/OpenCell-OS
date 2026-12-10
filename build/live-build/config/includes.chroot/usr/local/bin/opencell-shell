@@ -1,0 +1,46 @@
+#!/bin/sh
+# OpenCell-OS — wait for the daemon, then start the CrossWave shell in kiosk mode.
+
+i=0
+while [ "$i" -lt 80 ]; do
+  if curl -sf --max-time 1 http://127.0.0.1:8642/api/health >/dev/null 2>&1; then
+    break
+  fi
+  i=$((i + 1))
+  sleep 0.25
+done
+
+# apply performance profile (already configured with NOPASSWD)
+sudo -n /opt/opencell/scripts/tune-performance.sh >/dev/null 2>&1 || true
+
+if command -v chromium >/dev/null 2>&1; then
+  BROWSER=chromium
+elif command -v chromium-browser >/dev/null 2>&1; then
+  BROWSER=chromium-browser
+elif command -v epiphany >/dev/null 2>&1; then
+  BROWSER=epiphany
+else
+  BROWSER=""
+fi
+
+if [ -z "$BROWSER" ]; then
+  echo "No browser available for the shell" >&2
+  exit 1
+fi
+
+if [ "$BROWSER" = "epiphany" ]; then
+  exec epiphany --application-mode http://127.0.0.1:8642/
+fi
+
+exec "$BROWSER" \
+  --kiosk \
+  --noerrdialogs \
+  --disable-infobars \
+  --disable-session-crashed-bubble \
+  --disable-features=TranslateUI \
+  --autoplay-policy=no-user-gesture-required \
+  --check-for-update-interval=31536000 \
+  --password-store=basic \
+  --window-position=0,0 \
+  --start-fullscreen \
+  http://127.0.0.1:8642/

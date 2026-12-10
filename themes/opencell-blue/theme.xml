@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- OpenCell-OS theme metadata. Kept simple and human-readable. -->
+<theme>
+  <info>
+    <name>OpenCell Blue</name>
+    <version>1.0</version>
+    <author>OpenCell-OS</author>
+    <description>Default CrossWave theme</description>
+  </info>
+  <colors>
+    <accent>#2f7bff</accent>
+    <accent2>#64d2ff</accent2>
+    <background>#04070f</background>
+    <text>#eaf1ff</text>
+  </colors>
+  <background>wallpaper.svg</background>
+</theme>

@@ -1,0 +1,26 @@
+# OpenCell-OS Plymouth script theme
+# Kept deliberately simple: text only, no external images.
+
+screen_width = Window.GetWidth();
+screen_height = Window.GetHeight();
+
+title = Image.Text("OpenCell OS", 0.45, 0.76, 1.0);
+title_sprite = Sprite(title);
+title_sprite.SetX(screen_width / 2 - title.GetWidth() / 2);
+title_sprite.SetY(screen_height / 2 - title.GetHeight() / 2 - 24);
+
+subtitle = Image.Text("starting console", 0.55, 0.65, 0.8);
+subtitle_sprite = Sprite(subtitle);
+subtitle_sprite.SetX(screen_width / 2 - subtitle.GetWidth() / 2);
+subtitle_sprite.SetY(screen_height / 2 + 18);
+
+message_sprite = Sprite();
+message_sprite.SetPosition(screen_width / 2 - 180, screen_height - 90, 10000);
+
+fun message_cb (text, title_text) {
+  message = Image.Text(text, 0.7, 0.8, 1.0);
+  message_sprite.SetImage(message);
+  message_sprite.SetX(screen_width / 2 - message.GetWidth() / 2);
+}
+
+Plymouth.SetMessageFunction (message_cb);

@@ -1,0 +1,65 @@
+name: Build ISO (source zip)
+
+# Builds the ISO from OpenCell-OS-source.zip placed in the repository root.
+# This is the "no local Linux" path: create a repository, upload the zip,
+# then add this workflow file. The push that adds the workflow starts the run.
+#
+# Trigger manually from the Actions tab as well.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "OpenCell-OS-source.zip"
+
+permissions:
+  contents: read
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unpack project
+        run: |
+          set -euo pipefail
+          test -f OpenCell-OS-source.zip
+          mkdir -p project
+          unzip -q OpenCell-OS-source.zip -d project
+          test -f project/build/build-iso.sh
+          echo "project files: $(find project -type f | wc -l)"
+          ls project
+
+      - name: Install live-build toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            live-build debootstrap syslinux syslinux-common isolinux \
+            xorriso squashfs-tools mtools dosfstools \
+            grub-pc-bin grub-efi-amd64-bin grub-common \
+            curl ca-certificates python3 unzip
+
+      - name: Fetch RPCS3 (optional)
+        run: |
+          bash project/rpcs3/fetch-rpcs3.sh || echo "RPCS3 fetch failed - continuing without it"
+          ls -la project/rpcs3 || true
+
+      - name: Build ISO
+        run: |
+          sudo bash project/build/build-iso.sh
+          ls -lh project/dist
+          du -h project/dist/*.iso
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenCell-OS-amd64
+          path: |
+            project/dist/*.iso
+            project/dist/*.sha256
+          if-no-files-found: error
+          retention-days: 14

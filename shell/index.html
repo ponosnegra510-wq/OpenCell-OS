@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>OpenCell-OS</title>
+  <link rel="stylesheet" href="css/xmb.css" />
+</head>
+<body data-theme="blue">
+
+  <!-- ================= Boot splash ================= -->
+  <div id="boot" class="boot">
+    <div class="boot-logo">
+      <span class="boot-mark">◈</span>
+      <div class="boot-word">Open<span>Cell</span></div>
+      <div class="boot-sub">PLAYSTATION®3-STYLE CONSOLE OS</div>
+    </div>
+    <div class="boot-bar"><i></i></div>
+    <div class="boot-note">v0.1.0 · early beta</div>
+  </div>
+
+  <!-- ================= Welcome ================= -->
+  <section id="welcome" class="welcome hidden">
+    <canvas id="welcomeWave" class="wave"></canvas>
+    <div class="w-logo">
+      <span class="logo-mark">◈</span>
+      <span class="logo-word">Open<em>Cell</em></span>
+    </div>
+    <div class="w-center">
+      <h1>С возвращением в OpenCell</h1>
+      <p>Нажмите <b>PS</b> или <b>Enter</b>, чтобы продолжить</p>
+    </div>
+    <div class="w-foot">v0.1.0 · early beta · DualShock 4 ready</div>
+  </section>
+
+  <!-- ================= First run setup ================= -->
+  <section id="setup" class="setup hidden">
+    <canvas id="setupWave" class="wave"></canvas>
+    <div class="setup-panel">
+      <div class="setup-logo">Open<span>Cell</span> OS</div>
+      <p class="setup-lead">Добро пожаловать. Настроим консоль.</p>
+
+      <div class="setup-block">
+        <label>Язык системы</label>
+        <div class="lang-grid" id="langGrid">
+          <button class="lang active" data-lang="ru">Русский</button>
+          <button class="lang" data-lang="en">English</button>
+          <button class="lang" data-lang="de">Deutsch</button>
+          <button class="lang" data-lang="es">Español</button>
+          <button class="lang" data-lang="ja">日本語</button>
+          <button class="lang" data-lang="fr">Français</button>
+        </div>
+      </div>
+
+      <div class="setup-block">
+        <label for="profileName">Имя профиля</label>
+        <input id="profileName" class="setup-input" maxlength="16" value="Player 1" autocomplete="off" />
+      </div>
+
+      <div class="setup-block setup-pad">
+        <span class="pad-dot" data-p="1"></span>
+        <span>DualShock 4 — подключите по USB или Bluetooth</span>
+        <strong id="setupPadState">поиск…</strong>
+      </div>
+
+      <button id="setupStart" class="setup-start">Начать</button>
+      <div class="setup-hint">× / Enter — подтвердить · ○ / Esc — назад</div>
+    </div>
+  </section>
+
+  <!-- ================= Main shell ================= -->
+  <main id="app" class="shell hidden">
+    <canvas id="wave" class="wave"></canvas>
+    <div class="bg-shade"></div>
+
+    <header class="topbar">
+      <div class="tb-left"><span class="wordmark">OpenCell</span></div>
+      <div class="tb-right">
+        <div class="pad-widget" id="padWidget" title="DualShock 4">
+          <span class="pad-led" id="padLed"></span>
+          <span class="pad-ico" id="padIco"></span>
+          <span class="pad-batt" id="padBatt">—</span>
+        </div>
+        <div class="stat-ico" id="wifiIco"></div>
+        <div class="clock-wrap">
+          <div class="clock" id="clock">--:--</div>
+          <div class="date" id="date">—</div>
+        </div>
+      </div>
+    </header>
+
+    <section class="home" id="home">
+      <div class="games-wrap hidden" id="gamesWrap">
+        <div class="row-scroll" id="gamesRow"></div>
+      </div>
+
+      <nav class="funcbar" id="funcBar"></nav>
+      <div class="func-label" id="funcLabel">Уведомления</div>
+
+      <div class="apps-wrap">
+        <div class="row-scroll" id="appsRow"></div>
+      </div>
+
+      <div class="home-hints">
+        <span><b>✕</b> Выбрать</span>
+        <span><b>○</b> Назад</span>
+        <span><b>◀ ▶</b> Навигация</span>
+        <span><b>PS</b> Меню</span>
+      </div>
+    </section>
+
+    <!-- Generic full-screen list (Settings, Library, etc.) -->
+    <section class="screen hidden" id="listScreen">
+      <canvas id="listWave" class="wave"></canvas>
+      <div class="screen-head"><h1 id="listTitle">Настройки</h1></div>
+      <div class="screen-body" id="listBody"></div>
+      <footer class="screen-foot">
+        <div><span class="key">✕</span> Выбрать &nbsp; <span class="key">○</span> Назад</div>
+        <div class="foot-right"><span class="key">PS</span> Игрок</div>
+      </footer>
+    </section>
+
+    <!-- DualShock 4 screen -->
+    <section class="pad-screen hidden" id="padScreen">
+      <canvas id="padWave" class="wave"></canvas>
+      <div class="pad-head">
+        <h1>Контроллеры</h1>
+        <div class="pad-conn" id="padConn">Не подключён</div>
+      </div>
+
+      <div class="pad-layout">
+        <div class="pad-art" id="padArt">
+          <svg viewBox="0 0 420 260" class="ds4-svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#3a3f4a"/>
+                <stop offset="1" stop-color="#14171d"/>
+              </linearGradient>
+              <linearGradient id="ledGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#2b6bff"/>
+                <stop offset="1" stop-color="#59c2ff"/>
+              </linearGradient>
+            </defs>
+            <path class="ds4-body" d="M210 26c-46 0-72 10-96 18-20 7-38 4-54 14C40 70 28 96 26 128c-3 52 10 92 30 100 22 9 38-10 50-34 9-18 20-28 44-31h120c24 3 35 13 44 31 12 24 28 43 50 34 20-8 33-48 30-100-2-32-14-58-34-70-16-10-34-7-54-14-24-8-50-18-96-18z" fill="url(#bodyGrad)" stroke="#0a0c10" stroke-width="2"/>
+            <rect class="ds4-touch" x="168" y="48" width="84" height="52" rx="6" fill="#1d222b" stroke="#4a5160"/>
+            <rect class="ds4-led" x="196" y="34" width="28" height="5" rx="2.5" fill="url(#ledGrad)"/>
+            <circle class="ds4-stick" id="stickL" cx="128" cy="150" r="24" fill="#0d1015" stroke="#3a404c" stroke-width="3"/>
+            <circle class="ds4-stick" id="stickR" cx="292" cy="150" r="24" fill="#0d1015" stroke="#3a404c" stroke-width="3"/>
+            <circle class="ds4-dpad" cx="92" cy="92" r="5" fill="#5a6170"/>
+            <g class="ds4-face">
+              <circle cx="330" cy="84" r="11" fill="#22262e" stroke="#4a5160"/>
+              <text x="330" y="89" text-anchor="middle" font-size="14" fill="#7d8697">△</text>
+              <circle cx="356" cy="110" r="11" fill="#22262e" stroke="#4a5160"/>
+              <text x="356" y="115" text-anchor="middle" font-size="14" fill="#7d8697">○</text>
+              <circle cx="304" cy="110" r="11" fill="#22262e" stroke="#4a5160"/>
+              <text x="304" y="115" text-anchor="middle" font-size="14" fill="#7d8697">□</text>
+              <circle cx="330" cy="136" r="11" fill="#22262e" stroke="#4a5160"/>
+              <text x="330" y="141" text-anchor="middle" font-size="14" fill="#7d8697">✕</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="pad-data">
+          <div class="pad-row"><span>Игрок</span><b id="padPlayer">—</b></div>
+          <div class="pad-row"><span>Подключение</span><b id="padMode">—</b></div>
+          <div class="pad-row"><span>Батарея</span><b id="padBattery">—</b></div>
+          <div class="pad-row"><span>Световая панель</span>
+            <span class="led-dots" id="ledDots">
+              <i data-rgb="0,0,255" style="--c:#0000ff" class="active"></i>
+              <i data-rgb="255,0,0" style="--c:#ff0000"></i>
+              <i data-rgb="0,255,0" style="--c:#00ff00"></i>
+              <i data-rgb="255,105,180" style="--c:#ff69b4"></i>
+            </span>
+          </div>
+          <div class="pad-row"><span>Тачпад</span><b id="padTouch">—</b></div>
+          <div class="pad-row"><span>Гироскоп</span><b id="padGyro">—</b></div>
+          <div class="pad-row"><span>Вибро</span><b id="padRumble">—</b></div>
+
+          <div class="pad-axes">
+            <div class="axis"><label>L</label><div class="bar"><i id="axisL"></i></div></div>
+            <div class="axis"><label>R</label><div class="bar"><i id="axisR"></i></div></div>
+          </div>
+
+          <div class="pad-buttons" id="padButtons"></div>
+          <button class="btn-line" id="padClose">Назад</button>
+        </div>
+      </div>
+
+      <footer class="screen-foot">
+        <div><span class="key">○</span> Назад &nbsp; <span class="key">PS</span> Меню</div>
+        <div class="foot-right"><span class="key">L1</span><span class="key">R1</span> Игрок</div>
+      </footer>
+    </section>
+
+    <!-- Quick menu -->
+    <div class="quick hidden" id="quick">
+      <div class="quick-panel">
+        <div class="quick-list" id="quickList"></div>
+        <div class="quick-hint">PS / Esc — закрыть</div>
+      </div>
+    </div>
+
+    <!-- Small dialog -->
+    <div class="dialog hidden" id="dialog">
+      <div class="dialog-panel" role="dialog" aria-modal="true">
+        <div class="dialog-head">
+          <h2 id="dialogTitle">Настройки</h2>
+          <button class="dialog-close" id="dialogClose" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="dialog-body" id="dialogBody"></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </main>
+
+  <script src="js/icons.js"></script>
+  <script src="js/wave.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

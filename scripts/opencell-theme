@@ -1,0 +1,36 @@
+#!/bin/sh
+# opencell-theme — install a PS3/OpenCell theme through the daemon (or locally).
+set -u
+[ $# -ge 1 ] || { echo "usage: opencell-theme <file.p3t|.zip|folder>" >&2; exit 2; }
+
+SRC="$1"
+[ -e "$SRC" ] || { echo "not found: $SRC" >&2; exit 1; }
+SRC=$(cd "$(dirname "$SRC")" && pwd)/$(basename "$SRC")
+
+if curl -sf --max-time 1 http://127.0.0.1:8642/api/health >/dev/null 2>&1; then
+  BODY=$(python3 - "$SRC" <<'PY'
+import json, sys
+print(json.dumps({"path": sys.argv[1]}))
+PY
+)
+  curl -s -X POST -H 'Content-Type: application/json' -d "$BODY" \
+    http://127.0.0.1:8642/api/themes/install
+  echo
+  exit 0
+fi
+
+DEST="$HOME/.local/share/opencell/themes"
+NAME=$(basename "$SRC")
+NAME=${NAME%.*}
+mkdir -p "$DEST"
+case "$SRC" in
+  *.p3t|*.zip)
+    mkdir -p "$DEST/$NAME"
+    unzip -o "$SRC" -d "$DEST/$NAME" >/dev/null || { echo "unzip failed" >&2; exit 1; }
+    ;;
+  *)
+    rm -rf "$DEST/$NAME"
+    cp -a "$SRC" "$DEST/$NAME"
+    ;;
+esac
+echo "installed: $DEST/$NAME"

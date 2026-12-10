@@ -1,0 +1,16 @@
+{
+  "name": "OpenCell Blue",
+  "author": "OpenCell-OS",
+  "version": "1.0",
+  "description": "Default CrossWave theme — deep blue wave",
+  "colors": {
+    "accent": "#2f7bff",
+    "accent2": "#64d2ff",
+    "glow": "#408cff",
+    "background": "#04070f",
+    "text": "#eaf1ff"
+  },
+  "wallpaper": "wallpaper.svg",
+  "sounds": true,
+  "focus": "glow"
+}

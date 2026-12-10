@@ -1,0 +1,17 @@
+[Unit]
+Description=OpenCell-OS host daemon
+After=network.target bluetooth.service
+Wants=bluetooth.service
+
+[Service]
+Type=simple
+User=opencell
+Group=opencell
+SupplementaryGroups=input video render audio
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/opencell/host/opencelld.py --port 8642
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

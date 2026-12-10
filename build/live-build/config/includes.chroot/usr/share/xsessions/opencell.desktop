@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=OpenCell-OS
+Comment=PlayStation 3-style console shell
+Exec=/usr/bin/openbox-session
+TryExec=/usr/bin/openbox
+Type=Application
+DesktopNames=OpenCell

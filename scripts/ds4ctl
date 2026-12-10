@@ -1,0 +1,186 @@
+#!/bin/sh
+# ds4ctl — DualShock 4 helper for OpenCell-OS
+# usage:
+#   ds4ctl status
+#   ds4ctl battery
+#   ds4ctl led [1-4 | R G B]
+#   ds4ctl pair
+#   ds4ctl rumble [0.0-1.0]
+#   ds4ctl test
+set -u
+
+find_pad() {
+  for ev in /sys/class/input/event*/device/name; do
+    [ -r "$ev" ] || continue
+    name=$(cat "$ev" 2>/dev/null)
+    case "$name" in
+      *"Wireless Controller"*|*DualShock*|*DualSense*)
+        echo "$name"
+        return 0
+        ;;
+    esac
+  done
+  return 1
+}
+
+find_leds() {
+  find /sys/class/leds -maxdepth 1 -mindepth 1 2>/dev/null | while read -r d; do
+    low=$(printf '%s' "$d" | tr '[:upper:]' '[:lower:]')
+    case "$low" in
+      *054c*|*sony*|*dualshock*|*dualsense*) printf '%s\n' "$d" ;;
+    esac
+  done
+}
+
+battery() {
+  value=""
+  for cap in /sys/class/power_supply/*/capacity; do
+    [ -r "$cap" ] || continue
+    parent=$(dirname "$cap")
+    name=$(cat "$parent/name" 2>/dev/null || basename "$parent")
+    low=$(printf '%s %s' "$name" "$parent" | tr '[:upper:]' '[:lower:]')
+    case "$low" in
+      *sony*|*controller*|*dualshock*|*dualsense*|*wireless*)
+        value=$(cat "$cap" 2>/dev/null)
+        ;;
+    esac
+  done
+  if [ -n "$value" ]; then
+    echo "${value}%"
+  else
+    echo "н/д"
+  fi
+}
+
+set_led() {
+  r=$1; g=$2; b=$3
+  ok=0
+  for d in $(find_leds); do
+    if [ -w "$d/multi_intensity" ]; then
+      printf '%s %s %s\n' "$r" "$g" "$b" > "$d/multi_intensity" 2>/dev/null && ok=1
+      [ -w "$d/brightness" ] && printf '255\n' > "$d/brightness" 2>/dev/null
+      continue
+    fi
+    for ch in red green blue; do
+      node="$d/$ch"
+      [ -w "$node" ] || continue
+      case "$ch" in
+        red) v=$r ;;
+        green) v=$g ;;
+        blue) v=$b ;;
+      esac
+      printf '%s\n' "$v" > "$node" 2>/dev/null && ok=1
+    done
+    [ -w "$d/brightness" ] && printf '255\n' > "$d/brightness" 2>/dev/null
+  done
+  if [ "$ok" = 1 ]; then
+    echo "LED: rgb($r, $g, $b)"
+  else
+    echo "Не удалось записать LED. Нужны права: sudo или udev-правила OpenCell." >&2
+    return 1
+  fi
+}
+
+case "${1:-status}" in
+  status)
+    pad=$(find_pad || true)
+    if [ -n "$pad" ]; then
+      echo "Контроллер : $pad"
+      echo "Батарея    : $(battery)"
+      echo "Соединение : $(lsusb 2>/dev/null | grep -qi '054c' && echo 'USB' || echo 'Bluetooth')"
+      echo "Игрок      : P${OPENCELL_PLAYER:-1}"
+      echo "LED        : $(find_leds | wc -l) узл(ов)"
+    else
+      echo "DualShock 4 не найден."
+      echo "USB: подключите кабель."
+      echo "Bluetooth: зажмите Share+PS, затем 'ds4ctl pair'."
+      exit 1
+    fi
+    ;;
+  battery)
+    battery
+    ;;
+  led)
+    if [ $# -eq 2 ]; then
+      case "$2" in
+        1) set_led 47 123 255 ;;
+        2) set_led 255 59 59 ;;
+        3) set_led 52 211 110 ;;
+        4) set_led 255 105 180 ;;
+        *) echo "Игрок должен быть 1–4" >&2; exit 2 ;;
+      esac
+    elif [ $# -eq 4 ]; then
+      set_led "$2" "$3" "$4"
+    else
+      echo "usage: ds4ctl led [1-4 | R G B]" >&2
+      exit 2
+    fi
+    ;;
+  pair)
+    if ! command -v bluetoothctl >/dev/null 2>&1; then
+      echo "bluetoothctl не найден (пакет bluez)." >&2
+      exit 1
+    fi
+    echo "Зажмите Share + PS на DualShock 4 (панель мигает)…"
+    bluetoothctl power on >/dev/null 2>&1 || true
+    bluetoothctl agent on >/dev/null 2>&1 || true
+    bluetoothctl default-agent >/dev/null 2>&1 || true
+    timeout 12 bluetoothctl scan on >/dev/null 2>&1 || true
+    mac=$(bluetoothctl devices 2>/dev/null | grep -i 'Wireless Controller' | head -n1 | awk '{print $2}')
+    if [ -z "$mac" ]; then
+      echo "Устройство не найдено. Повторите: зажмите Share+PS и запустите снова." >&2
+      exit 1
+    fi
+    echo "Спаривание с $mac…"
+    bluetoothctl pair "$mac" || true
+    bluetoothctl trust "$mac" || true
+    bluetoothctl connect "$mac" || true
+    echo "Готово. Проверьте: ds4ctl status"
+    ;;
+  rumble)
+    strength=${2:-0.7}
+    python3 - "$strength" <<'PY'
+import sys, glob
+try:
+    import evdev
+    from evdev import ecodes, ff
+except Exception as exc:
+    print("python-evdev не установлен:", exc, file=sys.stderr)
+    sys.exit(1)
+s = max(0.0, min(1.0, float(sys.argv[1])))
+for path in glob.glob("/dev/input/event*"):
+    try:
+        dev = evdev.InputDevice(path)
+    except Exception:
+        continue
+    if "Wireless Controller" not in dev.name and "DualShock" not in dev.name and "DualSense" not in dev.name:
+        dev.close(); continue
+    if not dev.has(ecodes.EV_FF):
+        dev.close(); continue
+    effect = ff.Effect(ecodes.FF_RUMBLE, -1, 0, ff.Trigger(0, 0), ff.Replay(300, 0),
+                       ff.Rumble(strong_magnitude=int(0xFFFF*s), weak_magnitude=int(0xFFFF*s)))
+    eid = dev.upload_effect(effect)
+    dev.write(ecodes.EV_FF, eid, 1)
+    import time; time.sleep(0.3)
+    dev.erase_effect(eid); dev.close()
+    print("Вибро: %.0f%%" % (s * 100))
+    sys.exit(0)
+print("Контроллер с force-feedback не найден", file=sys.stderr)
+sys.exit(1)
+PY
+    ;;
+  test)
+    echo "Проверка ввода: нажмите кнопки (Ctrl+C — выход)"
+    if command -v evtest >/dev/null 2>&1; then
+      for ev in /dev/input/event*; do
+        name=$(cat "/sys/class/input/$(basename "$ev")/device/name" 2>/dev/null || true)
+        case "$name" in *"Wireless Controller"*|*DualShock*|*DualSense*) exec evtest "$ev" ;; esac
+      done
+    fi
+    echo "Установите evtest: sudo apt install evtest" >&2
+    ;;
+  *)
+    echo "usage: ds4ctl {status|battery|led|pair|rumble|test}" >&2
+    exit 2
+    ;;
+esac

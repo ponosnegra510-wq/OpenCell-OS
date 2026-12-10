@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a crash, boot problem or broken feature in OpenCell-OS
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing the early beta! Please attach `opencell-sysinfo`
+        output if the system boots.
+  - type: input
+    id: version
+    attributes:
+      label: ISO / version
+      placeholder: v0.1.0 amd64
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Boot mode
+      options:
+        - Live USB
+        - Installed to disk
+        - VirtualBox
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: hardware
+    attributes:
+      label: Hardware
+      description: CPU, GPU, RAM, USB device, controller (DS4 revision, USB/BT)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of `opencell-sysinfo`, `journalctl -p 3 -b`, RPCS3 log
+      render: shell

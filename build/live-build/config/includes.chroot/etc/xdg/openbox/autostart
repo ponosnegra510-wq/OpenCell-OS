@@ -1,0 +1,8 @@
+#!/bin/sh
+# OpenCell-OS global Openbox autostart
+xset -dpms
+xset s off
+xset s noblank
+
+# compositing-free console look
+/usr/local/bin/opencell-shell &

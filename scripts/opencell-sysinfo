@@ -1,0 +1,33 @@
+#!/bin/sh
+# OpenCell-OS — collect diagnostics for bug reports.
+set -u
+echo "=== OpenCell-OS sysinfo ==="
+echo "version : $(cat /opt/opencell/VERSION 2>/dev/null || echo unknown)"
+echo "date    : $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+echo "kernel  : $(uname -srm)"
+echo "host    : $(cat /etc/hostname 2>/dev/null)"
+echo
+echo "--- CPU ---"
+lscpu 2>/dev/null | sed -n '1,14p'
+echo
+echo "--- GPU ---"
+lspci 2>/dev/null | grep -Ei 'vga|3d|display'
+echo
+echo "--- Vulkan ---"
+vulkaninfo --summary 2>/dev/null | sed -n '1,40p' || echo "vulkaninfo missing"
+echo
+echo "--- Controllers (DualShock 4 / DualSense) ---"
+ds4ctl status 2>&1 || true
+echo
+echo "--- RPCS3 ---"
+ls -l /opt/opencell/rpcs3/ 2>/dev/null || echo "not installed"
+echo
+echo "--- Memory / storage ---"
+free -h 2>/dev/null
+df -h / 2>/dev/null
+echo
+echo "--- opencelld ---"
+curl -s http://127.0.0.1:8642/api/health 2>/dev/null || echo "daemon not reachable"
+echo
+echo "--- last boot errors ---"
+journalctl -p 3 -b --no-pager 2>/dev/null | tail -n 40

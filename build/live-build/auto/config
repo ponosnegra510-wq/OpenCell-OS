@@ -1,0 +1,27 @@
+#!/bin/sh
+# OpenCell-OS — live-build configuration
+set -e
+
+ARCH="${ARCH:-amd64}"
+case "$ARCH" in
+  amd64) FLAVOUR=amd64 ;;
+  i386)  FLAVOUR=686-pae ;;
+  *) echo "unsupported ARCH: $ARCH" >&2; exit 1 ;;
+esac
+
+lb config noauto \
+  --architectures "$ARCH" \
+  --distribution bookworm \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --linux-flavours "$FLAVOUR" \
+  --bootappend-live "boot=live components quiet splash loglevel=3 username=opencell hostname=opencell" \
+  --bootappend-install "quiet splash loglevel=3" \
+  --debian-installer none \
+  --iso-application "OpenCell-OS" \
+  --iso-publisher "OpenCell-OS Project" \
+  --iso-volume "OPENCELL_OS" \
+  --bootloaders "grub-pc grub-efi" \
+  --memtest none \
+  --apt-recommends false \
+  --firmware-chroot true \
+  "$@"

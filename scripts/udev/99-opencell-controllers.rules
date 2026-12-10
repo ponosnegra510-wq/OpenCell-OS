@@ -1,0 +1,20 @@
+# OpenCell-OS — Sony controller udev rules
+# DualShock 3 (054c:0268), DualShock 4 v1 (054c:05c4),
+# DualShock 4 v2 (054c:09cc), DualSense (054c:0ce6)
+
+# Give the logged-in seat user access to the controller event nodes.
+ACTION=="add|change", SUBSYSTEM=="input", ATTRS{idVendor}=="054c", ENV{ID_INPUT_JOYSTICK}="1", TAG+="uaccess"
+ACTION=="add|change", SUBSYSTEM=="input", ATTRS{idVendor}=="054c", TAG+="uaccess"
+
+# Raw HID access (light bar, rumble fallback) for the opencelld daemon.
+ACTION=="add|change", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="054c", MODE="0660", GROUP="input", TAG+="uaccess"
+
+# Stable permissions on the LED class devices exposed by hid-sony / hid-playstation.
+ACTION=="add|change", SUBSYSTEM=="leds", ATTRS{idVendor}=="054c", RUN+="/bin/sh -c 'chgrp -R input /sys/%p 2>/dev/null; chmod -R g+w /sys/%p 2>/dev/null'"
+
+# Do not autosuspend controllers: it causes random Bluetooth/USB disconnects.
+ACTION=="add|change", SUBSYSTEM=="usb", ATTRS{idVendor}=="054c", ATTR{power/control}="on"
+ACTION=="add|change", SUBSYSTEM=="usb", ATTRS{idVendor}=="054c", ATTR{power/autosuspend}="-1"
+
+# Keep the DualShock 4 from being grabbed as a plain mouse by some desktops.
+ACTION=="add|change", SUBSYSTEM=="input", ATTRS{idVendor}=="054c", ATTRS{name}=="*Wireless Controller*", ENV{LIBINPUT_IGNORE_DEVICE}="1"

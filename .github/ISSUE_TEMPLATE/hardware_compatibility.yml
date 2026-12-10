@@ -1,0 +1,40 @@
+name: Hardware compatibility
+description: Tell us whether OpenCell-OS boots on your machine
+labels: ["hardware"]
+body:
+  - type: input
+    id: cpu
+    attributes:
+      label: CPU
+      placeholder: Intel i5-4590 / AMD Ryzen 5 3600
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU
+      placeholder: NVIDIA GTX 1060 / AMD RX 580 / Intel Iris Xe
+    validations:
+      required: true
+  - type: input
+    id: ram
+    attributes:
+      label: RAM
+    validations:
+      required: true
+  - type: dropdown
+    id: boot
+    attributes:
+      label: Boot result
+      options:
+        - Boots to the shell
+        - Boots, but graphics issues
+        - Boots, but no network
+        - Does not boot
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: DualShock 4 connection, Vulkan, Wi-Fi/BT, RPCS3 result

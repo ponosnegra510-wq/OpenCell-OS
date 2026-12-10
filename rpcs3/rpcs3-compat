@@ -1,0 +1,84 @@
+#!/bin/sh
+# rpcs3-compat — OpenCell-OS launcher for RPCS3.
+#
+# Adds console-friendly defaults and a Vulkan → OpenGL fallback. It does not
+# patch the emulator binary; RPCS3 stays a separate GPL-2.0-or-later process.
+#
+#   rpcs3-compat [game path]
+#   OPENCELL_RPCS3_GUI=1 rpcs3-compat        # force the Qt UI
+set -u
+
+SELF_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+APPDIR="$SELF_DIR/app"
+BIN=""
+
+if [ -x "$APPDIR/AppRun" ]; then
+  BIN="$APPDIR/AppRun"
+elif [ -x "$APPDIR/rpcs3" ]; then
+  BIN="$APPDIR/rpcs3"
+elif command -v rpcs3 >/dev/null 2>&1; then
+  BIN=$(command -v rpcs3)
+else
+  echo "rpcs3-compat: RPCS3 not found." >&2
+  echo "Run: sudo opencell-fetch-rpcs3   (or rpcs3/fetch-rpcs3.sh --install)" >&2
+  exit 127
+fi
+
+LOGDIR="${XDG_STATE_HOME:-$HOME/.local/state}/opencell"
+mkdir -p "$LOGDIR" 2>/dev/null || LOGDIR=/tmp
+LOG="$LOGDIR/rpcs3.log"
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/rpcs3/config.yml"
+mkdir -p "$(dirname "$CONF")" 2>/dev/null || true
+
+# Console defaults
+export SDL_JOYSTICK_HIDAPI="${SDL_JOYSTICK_HIDAPI:-1}"
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"
+export mesa_glthread="${mesa_glthread:-true}"
+export __GL_SHADER_DISK_CACHE="${__GL_SHADER_DISK_CACHE:-1}"
+
+ARGS=""
+GAME=""
+for a in "$@"; do
+  ARGS="$ARGS \"$a\""
+  if [ -e "$a" ]; then GAME="$a"; fi
+done
+
+# Fullscreen/no-GUI when a game path is supplied (the shell wants a game, not a settings window).
+NOGUI=""
+if [ -n "$GAME" ] && [ "${OPENCELL_RPCS3_GUI:-0}" != "1" ]; then
+  NOGUI="--no-gui"
+fi
+
+set_renderer() {
+  [ -f "$CONF" ] || return 0
+  cp -f "$CONF" "$CONF.opencell.bak" 2>/dev/null || true
+  sed -i -E "s/^([[:space:]]*Renderer:[[:space:]]*).*/\1$1/" "$CONF" 2>/dev/null || true
+}
+
+run() {
+  # shellcheck disable=SC2086
+  eval "\"$BIN\" $NOGUI $ARGS" >>"$LOG" 2>&1
+}
+
+echo "→ RPCS3 ($BIN)" >>"$LOG" 2>/dev/null || true
+
+set_renderer Vulkan
+run
+rc=$?
+
+if [ $rc -ne 0 ] && [ -f "$CONF" ]; then
+  echo "→ Vulkan attempt exited with $rc, retrying with OpenGL" >>"$LOG" 2>/dev/null || true
+  set_renderer OpenGL
+  run
+  rc=$?
+fi
+
+if [ $rc -ne 0 ] && [ -f "$CONF.opencell.bak" ]; then
+  mv -f "$CONF.opencell.bak" "$CONF" 2>/dev/null || true
+fi
+
+if [ $rc -ne 0 ]; then
+  echo "RPCS3 завершился с кодом $rc. Лог: $LOG" >&2
+fi
+
+exit $rc

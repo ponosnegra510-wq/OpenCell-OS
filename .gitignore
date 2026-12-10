@@ -1,0 +1,27 @@
+# Build artifacts
+build/live-build/config/includes.chroot/opt/opencell/
+build/*.iso
+build/*.img
+build/*.sha256
+build/logs/
+*.iso
+*.img
+
+# Downloaded emulator binaries
+rpcs3/rpcs3.AppImage
+rpcs3/rpcs3-compat
+assets/*.AppImage
+
+# Local runtime state
+*.log
+*.status
+*.pid
+.env
+__pycache__/
+*.pyc
+.venv/
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini

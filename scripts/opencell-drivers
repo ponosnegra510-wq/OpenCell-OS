@@ -1,0 +1,68 @@
+#!/bin/sh
+# OpenCell-OS — hardware & driver scanner (GPU, Vulkan, Wi-Fi, Bluetooth, audio).
+# usage: sudo opencell-drivers [--yes]
+set -u
+
+YES=0
+[ "${1:-}" = "--yes" ] && YES=1
+[ "$(id -u)" = 0 ] || { echo "run as root: sudo opencell-drivers"; exit 1; }
+
+echo "== OpenCell-OS driver scan =="
+
+GPU=$(lspci 2>/dev/null | grep -Ei 'vga|3d|display' || true)
+echo "GPU:"
+printf '%s\n' "${GPU:-  не найдено}"
+
+VULKAN=""
+if command -v vulkaninfo >/dev/null 2>&1; then
+  VULKAN=$(vulkaninfo --summary 2>/dev/null | grep -i 'deviceName' | head -n1 || true)
+fi
+echo "Vulkan: ${VULKAN:-не обнаружен}"
+
+WIFI=$(lspci 2>/dev/null | grep -Ei 'network|wireless' || true)
+echo "Wi-Fi: ${WIFI:-не найдено}"
+
+BT=$(lsusb 2>/dev/null | grep -i 'bluetooth' || true)
+echo "Bluetooth: ${BT:-не найдено}"
+
+PKGS=""
+add() { PKGS="$PKGS $1"; }
+
+case "$GPU" in
+  *NVIDIA*|*nVidia*)
+    echo "→ NVIDIA: нужен проприетарный драйвер (Secure Boot выключен)."
+    add nvidia-driver
+    ;;
+  *Intel*)
+    add intel-media-va-driver
+    ;;
+  *AMD*|*ATI*)
+    add mesa-vulkan-drivers
+    ;;
+esac
+
+[ -n "$WIFI" ] && add firmware-iwlwifi firmware-realtek firmware-atheros
+[ -n "$BT" ] && add firmware-misc-nonfree
+grep -qi intel /proc/cpuinfo && add intel-microcode
+grep -qi amd /proc/cpuinfo && add amd64-microcode
+add firmware-linux firmware-sof-signed
+
+echo
+echo "Пакеты к установке:"
+for p in $PKGS; do echo "  - $p"; done
+
+if [ "$YES" = 0 ]; then
+  printf 'Установить недостающие драйверы сейчас? [y/N] '
+  read -r answer
+  case "$answer" in y|Y|yes|YES) ;; *) echo "Отменено."; exit 0 ;; esac
+fi
+
+apt-get update
+# shellcheck disable=SC2086
+apt-get install -y --no-install-recommends $PKGS || true
+
+echo
+echo "Готово. Для NVIDIA и прошивок рекомендуется перезагрузка."
+printf 'Перезагрузить сейчас? [y/N] '
+read -r rb
+case "$rb" in y|Y|yes|YES) systemctl reboot ;; *) echo "Перезагрузка отложена." ;; esac

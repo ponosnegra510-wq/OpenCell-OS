@@ -1,0 +1,111 @@
+#!/bin/sh
+# OpenCell-OS — chroot configuration hook
+set -e
+
+echo "[opencell] configuring system"
+
+# --- user ---------------------------------------------------------------
+if ! id opencell >/dev/null 2>&1; then
+  useradd -m -s /bin/bash -G input,video,render,audio,bluetooth,plugdev,netdev,sudo opencell
+fi
+echo 'opencell:opencell' | chpasswd
+
+# --- sudoers: only power actions without a password ---------------------
+cat >/etc/sudoers.d/opencell <<'EOF'
+opencell ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl suspend
+opencell ALL=(root) NOPASSWD: /usr/sbin/poweroff, /usr/sbin/reboot
+EOF
+chmod 440 /etc/sudoers.d/opencell
+
+# --- shell tree ----------------------------------------------------------
+if [ -d /opt/opencell ]; then
+  chown -R opencell:opencell /opt/opencell || true
+  find /opt/opencell/scripts -maxdepth 1 -type f -exec chmod 755 {} \; 2>/dev/null || true
+  chmod 755 /opt/opencell/rpcs3/fetch-rpcs3.sh /opt/opencell/rpcs3/rpcs3-compat 2>/dev/null || true
+  chmod 755 /opt/opencell/rpcs3/build-rpcs3-compat.sh 2>/dev/null || true
+  printf '%s\n' '0.1.0' > /opt/opencell/VERSION
+fi
+
+# --- CLI helpers ---------------------------------------------------------
+for tool in ds4ctl opencell-drivers opencell-sysinfo tune-performance.sh opencell-theme; do
+  [ -f "/opt/opencell/scripts/$tool" ] && ln -sf "/opt/opencell/scripts/$tool" "/usr/local/bin/$tool"
+done
+
+cat >/usr/local/bin/opencell-fetch-rpcs3 <<'EOF'
+#!/bin/sh
+exec /opt/opencell/rpcs3/fetch-rpcs3.sh --install "$@"
+EOF
+chmod 755 /usr/local/bin/opencell-fetch-rpcs3
+
+# --- udev (DualShock 3/4, DualSense) ------------------------------------
+install -m 644 /opt/opencell/scripts/udev/99-opencell-controllers.rules /etc/udev/rules.d/ 2>/dev/null || true
+
+# --- services ------------------------------------------------------------
+install -m 644 /opt/opencell/host/opencelld.service /etc/systemd/system/opencelld.service
+systemctl enable opencelld.service || true
+systemctl enable bluetooth.service || true
+
+cat >/etc/systemd/system/opencell-perf.service <<'EOF'
+[Unit]
+Description=OpenCell-OS performance tuning
+After=multi-user.target
+[Service]
+Type=oneshot
+ExecStart=/opt/opencell/scripts/tune-performance.sh
+RemainAfterExit=yes
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl enable opencell-perf.service || true
+systemctl set-default graphical.target || true
+
+# --- Chromium policy: kiosk-friendly ------------------------------------
+mkdir -p /etc/chromium/policies/managed
+cat >/etc/chromium/policies/managed/opencell.json <<'EOF'
+{
+  "AutoplayAllowed": true,
+  "BookmarkBarEnabled": false,
+  "HomepageIsNewTabPage": true,
+  "MetricsReportingEnabled": false,
+  "SearchSuggestEnabled": false
+}
+EOF
+
+# --- no screen blanking --------------------------------------------------
+mkdir -p /etc/X11/xorg.conf.d
+cat >/etc/X11/xorg.conf.d/20-opencell.conf <<'EOF'
+Section "ServerFlags"
+  Option "BlankTime" "0"
+  Option "StandbyTime" "0"
+  Option "SuspendTime" "0"
+  Option "OffTime" "0"
+EndSection
+EOF
+
+# --- hostname / hosts ----------------------------------------------------
+echo opencell >/etc/hostname
+grep -q '^127.0.1.1' /etc/hosts || echo '127.0.1.1 opencell' >>/etc/hosts
+
+# --- Plymouth ------------------------------------------------------------
+if [ -d /usr/share/plymouth/themes/opencell ]; then
+  mkdir -p /etc/plymouth
+  cat >/etc/plymouth/plymouthd.conf <<'EOF'
+[Daemon]
+Theme=opencell
+ShowDelay=0
+DeviceTimeout=5
+EOF
+fi
+
+# --- first-boot user dirs ------------------------------------------------
+su opencell -c 'mkdir -p ~/Games/PS3 ~/Music ~/Pictures ~/.local/share/opencell/themes ~/.config' || true
+
+# --- microcode (amd64 only) ---------------------------------------------
+if [ "$(dpkg --print-architecture 2>/dev/null)" = "amd64" ]; then
+  apt-get install -y --no-install-recommends intel-microcode amd64-microcode >/dev/null 2>&1 || true
+fi
+
+# --- live user autologin -------------------------------------------------
+passwd -d opencell 2>/dev/null || true
+
+echo "[opencell] done"

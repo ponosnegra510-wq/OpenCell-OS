@@ -1,0 +1,92 @@
+# OpenCell-OS packages (Debian bookworm)
+# @KERNEL@ and @BROWSER@ are substituted by build/build-iso.sh
+
+# --- live system ---------------------------------------------------------
+@KERNEL@
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+sudo
+locales
+console-setup
+keyboard-configuration
+tzdata
+curl
+ca-certificates
+zstd
+xz-utils
+unzip
+p7zip-full
+jq
+python3
+rsync
+usbutils
+pciutils
+lshw
+htop
+nano
+less
+git
+wget
+
+# --- console session -----------------------------------------------------
+xserver-xorg
+xserver-xorg-input-libinput
+x11-xserver-utils
+xinit
+openbox
+lightdm
+lightdm-gtk-greeter
+@BROWSER@
+plymouth
+plymouth-themes
+grub-common
+os-prober
+
+# --- graphics / Vulkan ---------------------------------------------------
+mesa-utils
+libgl1-mesa-dri
+mesa-vulkan-drivers
+libvulkan1
+vulkan-tools
+
+# --- audio ---------------------------------------------------------------
+pipewire
+pipewire-pulse
+wireplumber
+alsa-utils
+libspa-0.2-bluetooth
+
+# --- networking ----------------------------------------------------------
+network-manager
+wpasupplicant
+rfkill
+iw
+wireless-tools
+
+# --- Bluetooth + controllers (DualShock 4 / DualSense) -------------------
+bluez
+bluez-tools
+evtest
+joystick
+python3-evdev
+
+# --- storage -------------------------------------------------------------
+ntfs-3g
+exfatprogs
+dosfstools
+parted
+
+# --- firmware ------------------------------------------------------------
+firmware-linux-free
+firmware-linux-nonfree
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-sof-signed
+
+# --- fonts / looks -------------------------------------------------------
+fonts-inter
+fonts-noto-core
+fonts-noto-color-emoji
