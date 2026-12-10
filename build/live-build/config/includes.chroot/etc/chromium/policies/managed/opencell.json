@@ -1,0 +1,13 @@
+{
+  "TranslateEnabled": false,
+  "DefaultBrowserSettingEnabled": false,
+  "PromotionalTabsEnabled": false,
+  "MetricsReportingEnabled": false,
+  "UrlKeyedAnonymizedDataCollectionEnabled": false,
+  "SearchSuggestEnabled": false,
+  "AlternateErrorPagesEnabled": false,
+  "BrowserSignin": 0,
+  "SyncDisabled": true,
+  "BookmarkBarEnabled": false,
+  "ShowHomeButton": false
+}
